@@ -1,0 +1,50 @@
+stages:
+  - tf-plan-&-validate
+  - tf-deploy
+  - tf-destroy
+
+before_script:
+  - bash ${CI_PROJECT_DIR}/bash_scripts/install_prerequisites.sh
+
+TF-Plan-&-Validate-Job:
+  stage: tf-plan-&-validate
+  script:
+    - aws configure set aws_access_key_id ${AWS_ACCESS_KEY_ID}
+    - aws configure set aws_secret_access_key ${AWS_SECRET_ACCESS_KEY}
+    - aws configure set default.region ${AWS_DEFAULT_REGION}
+    - source ${CI_PROJECT_DIR}/bash_scripts/env.sh
+    - bash ${CI_PROJECT_DIR}/bash_scripts/replace.sh ${CI_ENVIRONMENT_NAME}
+    - terraform init -reconfigure
+    - terraform validate
+    - terraform plan -input=false
+  variables:
+    CI_ENVIRONMENT_NAME: "dev"
+
+TF-Dev-Deploy-Job:
+  stage: tf-deploy
+  script:
+    - aws configure set aws_access_key_id ${AWS_ACCESS_KEY_ID}
+    - aws configure set aws_secret_access_key ${AWS_SECRET_ACCESS_KEY}
+    - aws configure set default.region ${AWS_DEFAULT_REGION}
+    - source ${CI_PROJECT_DIR}/bash_scripts/env.sh
+    - bash ${CI_PROJECT_DIR}/bash_scripts/replace.sh ${CI_ENVIRONMENT_NAME}
+    - bash ${CI_PROJECT_DIR}/bash_scripts/provision.sh
+  when: manual
+  only:
+    - main
+  variables:
+    CI_ENVIRONMENT_NAME: "dev"
+
+TF-Dev-Destroy-Job:
+  stage: tf-destroy
+  script:
+    - aws configure set aws_access_key_id ${AWS_ACCESS_KEY_ID}
+    - aws configure set aws_secret_access_key ${AWS_SECRET_ACCESS_KEY}
+    - aws configure set default.region ${AWS_DEFAULT_REGION}
+    - source ${CI_PROJECT_DIR}/bash_scripts/env.sh
+    - bash ${CI_PROJECT_DIR}/bash_scripts/replace.sh ${CI_ENVIRONMENT_NAME}
+    - bash ${CI_PROJECT_DIR}/bash_scripts/unprovision.sh
+  when: manual
+  variables:
+    CI_ENVIRONMENT_NAME: "dev"
+    
